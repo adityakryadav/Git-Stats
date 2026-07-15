@@ -1,12 +1,12 @@
 import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts';
 
 const COLORS = ['#58A6FF', '#3FB950', '#F0883E', '#A371F7', '#D29922', '#F85149', '#7EE787', '#79C0FF'];
+const NEUTRAL_COLOR = '#8b949e';
 
 function buildLanguageData(repos) {
   const counts = repos.reduce((accumulator, repo) => {
-    if (repo.language) {
-      accumulator[repo.language] = (accumulator[repo.language] || 0) + 1;
-    }
+    const lang = repo.language || 'Unknown';
+    accumulator[lang] = (accumulator[lang] || 0) + 1;
     return accumulator;
   }, {});
 
@@ -58,7 +58,7 @@ function LanguageChart({ repos, loading }) {
           <h2 className="text-lg font-semibold text-[var(--gs-text)]">Language Breakdown</h2>
           <p className="mt-1 text-sm text-[var(--gs-text-secondary)]">Repository language counts, grouped into the top languages and Other.</p>
         </div>
-        <div className="text-xs uppercase tracking-[0.18em] text-[var(--gs-text-secondary)]">{total} language-tagged repos</div>
+        <div className="text-xs uppercase tracking-[0.18em] text-[var(--gs-text-secondary)]">{total} repos</div>
       </div>
 
       <div className="mt-5 grid gap-6 lg:grid-cols-[280px_1fr] lg:items-center">
@@ -78,7 +78,7 @@ function LanguageChart({ repos, loading }) {
                 strokeWidth={2}
               >
                 {data.map((entry, index) => (
-                  <Cell key={entry.name} fill={COLORS[index % COLORS.length]} />
+                  <Cell key={entry.name} fill={entry.name === 'Unknown' ? NEUTRAL_COLOR : COLORS[index % COLORS.length]} />
                 ))}
               </Pie>
             </PieChart>
@@ -88,11 +88,12 @@ function LanguageChart({ repos, loading }) {
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
           {data.map((entry, index) => {
             const percent = ((entry.value / total) * 100).toFixed(1);
+            const fill = entry.name === 'Unknown' ? NEUTRAL_COLOR : COLORS[index % COLORS.length];
 
             return (
               <div key={entry.name} className="flex items-center justify-between rounded-lg border border-[var(--gs-border)] bg-[var(--gs-surface-alt)] px-4 py-3">
                 <div className="flex min-w-0 items-center gap-3">
-                  <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: COLORS[index % COLORS.length] }} />
+                  <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: fill }} />
                   <span className="truncate text-sm font-medium text-[var(--gs-text)]">{entry.name}</span>
                 </div>
                 <span className="text-sm text-[var(--gs-text-secondary)]">{percent}%</span>

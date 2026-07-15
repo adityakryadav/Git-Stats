@@ -648,7 +648,7 @@ function App() {
 
             {loading || profile ? <StatsBar repos={repos} profile={profile} loading={loading} /> : null}
 
-            {loading || profile ? <AchievementBadges repos={repos} profile={profile} loading={loading} /> : null}
+            {loading || profile ? <AchievementBadges repos={repos} profile={profile} loading={loading} eventTimestamps={eventTimestamps} /> : null}
 
             {/* Contribution heatmap — shown only in single-profile mode */}
             {loading || profile ? (

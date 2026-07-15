@@ -21,7 +21,7 @@ function AchievementsSkeleton() {
   );
 }
 
-export default function AchievementBadges({ profile, repos, loading }) {
+export default function AchievementBadges({ profile, repos, loading, eventTimestamps = [] }) {
   if (loading) {
     return <AchievementsSkeleton />;
   }
@@ -32,6 +32,11 @@ export default function AchievementBadges({ profile, repos, loading }) {
   const uniqueLanguages = new Set(repos.map((repo) => repo.language).filter(Boolean)).size;
   const accountAge = getAccountAge(profile.created_at);
   const forkedRepos = repos.filter((repo) => repo.fork).length;
+
+  const hasNightOwl = eventTimestamps.some((ts) => {
+    const hour = new Date(ts).getHours();
+    return hour >= 0 && hour < 4;
+  });
 
   const badges = [
     {
@@ -86,8 +91,8 @@ export default function AchievementBadges({ profile, repos, loading }) {
       id: 'owl',
       name: 'Night Owl',
       emoji: '🦉',
-      earned: false,
-      description: 'N/A',
+      earned: hasNightOwl,
+      description: 'Committed code during late night hours.',
       requirement: 'Commit code during late night hours.',
     },
     {

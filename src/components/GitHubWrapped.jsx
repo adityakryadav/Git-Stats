@@ -66,16 +66,34 @@ export default function GitHubWrapped({ profile, repos, eventTimestamps, onCopyS
     const summaryCard = document.getElementById('wrapped-summary-card');
     if (!summaryCard) return;
 
+    // Save original styles and classes
+    const originalClassName = summaryCard.className;
+    const originalStyle = summaryCard.getAttribute('style') || '';
+
+    // Apply temporary fixed width/height container styles to prevent mobile distortion
+    summaryCard.className = originalClassName.replace('w-full', 'w-[400px]');
+    summaryCard.style.width = '400px';
+    summaryCard.style.height = '430px';
+
     html2canvas(summaryCard, {
       backgroundColor: null,
       useCORS: true,
       scale: 3,
-    }).then((canvas) => {
-      const link = document.createElement('a');
-      link.download = `wrapped-${profile.login}-2026.png`;
-      link.href = canvas.toDataURL('image/png');
-      link.click();
-    });
+    })
+      .then((canvas) => {
+        const link = document.createElement('a');
+        link.download = `wrapped-${profile.login}-2026.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      })
+      .catch((err) => {
+        console.error('Failed to export image:', err);
+      })
+      .finally(() => {
+        // Restore original classes and styles after rendering completes
+        summaryCard.className = originalClassName;
+        summaryCard.setAttribute('style', originalStyle);
+      });
   };
 
   if (!stats) return null;

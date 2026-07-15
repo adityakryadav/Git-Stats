@@ -25,11 +25,17 @@ function getInitialTheme() {
 }
 
 async function fetchGitHubJson(url) {
-  const token = import.meta.env.VITE_GITHUB_TOKEN;
+  const rawToken = import.meta.env.VITE_GITHUB_TOKEN;
+  const trimmedToken = typeof rawToken === 'string' ? rawToken.trim() : '';
+
+  // Validate token to ensure it is not empty, blank, a placeholder, or improperly formatted.
+  const tokenRegex = /^(ghp_[a-zA-Z0-9]+|github_pat_[a-zA-Z0-9_]+|gho_[a-zA-Z0-9]+|ghu_[a-zA-Z0-9]+|ghs_[a-zA-Z0-9]+|ghr_[a-zA-Z0-9]+|[a-fA-F0-9]{40})$/;
+  const isValidToken = tokenRegex.test(trimmedToken) && trimmedToken !== 'your_github_personal_access_token_here';
+
   const response = await fetch(url, {
     headers: {
       Accept: 'application/vnd.github+json',
-      ...(token && { Authorization: `Bearer ${token}` }),
+      ...(isValidToken && { Authorization: `Bearer ${trimmedToken}` }),
     },
   });
 

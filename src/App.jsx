@@ -40,6 +40,7 @@ async function fetchGitHubJson(url) {
   const error = new Error('GitHub request failed');
   error.status = response.status;
   error.body = await response.json().catch(() => null);
+  error.rateLimitReset = response.headers.get('x-ratelimit-reset');
   throw error;
 }
 
@@ -60,6 +61,54 @@ function formatRelativeYears(createdAt) {
   return Math.max(0, years);
 }
 
+function RateLimitCountdown({ resetTimestamp }) {
+  const [timeLeft, setTimeLeft] = useState('');
+
+  useEffect(() => {
+    function updateCountdown() {
+      const now = Math.floor(Date.now() / 1000);
+      const diff = resetTimestamp - now;
+
+      const localResetTime = new Date(resetTimestamp * 1000).toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      });
+
+      if (diff <= 0) {
+        setTimeLeft(`Rate limit reset at ${localResetTime}. You can try searching again.`);
+        return;
+      }
+
+      const hours = Math.floor(diff / 3600);
+      const minutes = Math.floor((diff % 3600) / 60);
+      const seconds = diff % 60;
+
+      let formattedTime = '';
+      if (hours > 0) {
+        formattedTime += `${hours}h `;
+      }
+      if (minutes > 0 || hours > 0) {
+        formattedTime += `${minutes}m `;
+      }
+      formattedTime += `${seconds}s`;
+
+      setTimeLeft(`Rate limit resets at ${localResetTime} (in ${formattedTime}).`);
+    }
+
+    updateCountdown();
+    const interval = setInterval(updateCountdown, 1000);
+
+    return () => clearInterval(interval);
+  }, [resetTimestamp]);
+
+  return (
+    <p className="mt-1 text-sm font-medium text-[var(--gs-error)] animate-pulse">
+      {timeLeft}
+    </p>
+  );
+}
+
 function App() {
   const [theme, setTheme] = useState(getInitialTheme);
   const [inputValue, setInputValue] = useState('');
@@ -67,6 +116,7 @@ function App() {
   const [repos, setRepos] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [rateLimitReset, setRateLimitReset] = useState(null);
   const [searchedUsername, setSearchedUsername] = useState('');
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [isThemeSpinning, setIsThemeSpinning] = useState(false);
@@ -78,6 +128,7 @@ function App() {
   const [repos2, setRepos2] = useState([]);
   const [loading2, setLoading2] = useState(false);
   const [error2, setError2] = useState(null);
+  const [rateLimitReset2, setRateLimitReset2] = useState(null);
   const [searchedUsername2, setSearchedUsername2] = useState('');
 
   // activityMap: { 'YYYY-MM-DD': eventCount } built from the public Events API.
@@ -125,6 +176,7 @@ function App() {
         setSearchedUsername('');
         setActivityMap(null);
         setError(null);
+        setRateLimitReset(null);
         document.title = 'GitStats';
       }
     }
@@ -277,6 +329,7 @@ function App() {
 
     setLoading(true);
     setError(null);
+    setRateLimitReset(null);
     setProfile(null);
     setRepos([]);
     setSearchedUsername(username);
@@ -290,6 +343,7 @@ function App() {
     if (isCompare) {
       setLoading2(true);
       setError2(null);
+      setRateLimitReset2(null);
       setProfile2(null);
       setRepos2([]);
       setSearchedUsername2(username2);
@@ -312,6 +366,9 @@ function App() {
           saveToHistory(res1.value.profile.login);
         } else {
           setError(getErrorMessage(res1.reason, username));
+          if (res1.reason.status === 403 && res1.reason.rateLimitReset) {
+            setRateLimitReset(parseInt(res1.reason.rateLimitReset, 10));
+          }
         }
 
         if (res2.status === 'fulfilled') {
@@ -320,6 +377,9 @@ function App() {
           saveToHistory(res2.value.profile.login);
         } else {
           setError2(getErrorMessage(res2.reason, username2));
+          if (res2.reason.status === 403 && res2.reason.rateLimitReset) {
+            setRateLimitReset2(parseInt(res2.reason.rateLimitReset, 10));
+          }
         }
       } else {
         const res = await fetchUserData(username);
@@ -375,6 +435,9 @@ function App() {
         return;
       }
       setError(getErrorMessage(caughtError, username));
+      if (caughtError.status === 403 && caughtError.rateLimitReset) {
+        setRateLimitReset(parseInt(caughtError.rateLimitReset, 10));
+      }
 
       // Remove URL parameter on error
       const url = new URL(window.location.href);
@@ -469,7 +532,9 @@ function App() {
                 setProfile2(null);
                 setRepos2([]);
                 setError(null);
+                setRateLimitReset(null);
                 setError2(null);
+                setRateLimitReset2(null);
 
                 // Reset URL and Title
                 const url = new URL(window.location.href);
@@ -612,6 +677,9 @@ function App() {
               <div>
                 <div className="font-semibold">Search failed {compareMode && '(User 1)'}</div>
                 <p className="mt-1 text-sm text-[var(--gs-text-secondary)]">{error}</p>
+                {rateLimitReset && (
+                  <RateLimitCountdown resetTimestamp={rateLimitReset} />
+                )}
                 {searchedUsername ? <p className="mt-1 text-xs uppercase tracking-[0.18em] text-[var(--gs-text-secondary)]">Query: {searchedUsername}</p> : null}
               </div>
             </div>
@@ -625,6 +693,9 @@ function App() {
               <div>
                 <div className="font-semibold">Search failed (User 2)</div>
                 <p className="mt-1 text-sm text-[var(--gs-text-secondary)]">{error2}</p>
+                {rateLimitReset2 && (
+                  <RateLimitCountdown resetTimestamp={rateLimitReset2} />
+                )}
                 {searchedUsername2 ? <p className="mt-1 text-xs uppercase tracking-[0.18em] text-[var(--gs-text-secondary)]">Query: {searchedUsername2}</p> : null}
               </div>
             </div>
